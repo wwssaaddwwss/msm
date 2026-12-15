@@ -1,8 +1,9 @@
 plugins {
-    id("java")
+    java
     application
-    kotlin("jvm") version "1.9.22"
-    id("com.gradleup.shadow") version "9.3.0"
+    // GraalVM native-image support. Only the nativeCompile task needs a
+    // GraalVM installation; regular build/test run on any JDK 21.
+    id("org.graalvm.buildtools.native") version "1.1.21"
 }
 
 group = "org.wwss"
@@ -13,14 +14,32 @@ repositories {
 }
 
 dependencies {
+    implementation("com.google.code.gson:gson:2.13.2")
     testImplementation(platform("org.junit:junit-bom:5.10.0"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-    implementation("com.google.code.gson:gson:2.13.2")
+}
+
+java {
+    // No toolchain block: compile with the JDK running Gradle (21+).
+    // This also keeps nativeCompile on the GraalVM JDK the user points
+    // JAVA_HOME at, instead of a separately provisioned toolchain.
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
 }
 
 application {
-    mainClass.set("org.wwss.Main")
+    mainClass.set("org.wwss.msm.Main")
+}
+
+graalvmNative {
+    binaries {
+        named("main") {
+            imageName.set("msm")
+            mainClass.set("org.wwss.msm.Main")
+            buildArgs.add("--no-fallback")
+        }
+    }
 }
 
 tasks.compileJava {
@@ -29,11 +48,15 @@ tasks.compileJava {
 
 tasks.test {
     useJUnitPlatform()
+    // Shim tests connect to a 127.0.0.1 daemon; preferring IPv4 avoids
+    // dual-stack loopback quirks on some systems.
+    jvmArgs("-Djava.net.preferIPv4Stack=true")
 }
 
+// Fat jar: `java -jar build/libs/msm-1.0.jar` works without extra setup.
 tasks.jar {
     manifest {
-        attributes["Main-Class"] = "org.wwss.Main"
+        attributes["Main-Class"] = "org.wwss.msm.Main"
         attributes["Implementation-Title"] = "MSM"
         attributes["Implementation-Version"] = version
     }

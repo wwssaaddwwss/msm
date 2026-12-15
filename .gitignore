@@ -41,3 +41,5 @@ bin/
 
 ### Mac OS ###
 .DS_Store
+### Local dev run directory (like Minecraft mod dev) ###
+/run/

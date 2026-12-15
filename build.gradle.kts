@@ -63,3 +63,13 @@ tasks.jar {
     from(configurations.runtimeClasspath.get().map { if (it.isDirectory) it else zipTree(it) })
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
+
+// Dev run directory, like Minecraft mod development: `./gradlew run`
+// starts msm with run/ as its home (msm.json, Servers/, logs live there).
+// run/ is gitignored, so manual test data never gets committed.
+tasks.named<JavaExec>("run") {
+    val runDir = layout.projectDirectory.dir("run").asFile
+    workingDir = runDir
+    environment("MSM_HOME", runDir.absolutePath)
+    doFirst { runDir.mkdirs() }
+}

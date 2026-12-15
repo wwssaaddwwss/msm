@@ -86,7 +86,12 @@ the native executable; the game servers always need your own Java
 ./gradlew test     # unit + integration tests
 ./gradlew build    # fat jar at build/libs/msm-1.0.jar
 java -jar build/libs/msm-1.0.jar
+./gradlew run      # dev mode: msm home is the gitignored run/ directory
 ```
+
+Like Minecraft mod development, manual testing data (`msm.json`,
+`Servers/`, logs, downloaded jars) lives in `run/`, which is
+gitignored and never committed.
 
 ### Native executable (Windows)
 
